@@ -1,0 +1,88 @@
+# Pre-commit hooks enforcing linting and security gates for SecNumCloud/DORA readiness.
+minimum_pre_commit_version: "3.5.0"
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: check-added-large-files
+        args: ["--maxkb=1000"]
+        exclude: "(^infra/.terraform/)|(^labs/.*\\.png$)"
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-merge-conflict
+      - id: detect-private-key
+      - id: check-yaml
+        args: ["--allow-multiple-documents"]
+
+  - repo: https://github.com/adrienverge/yamllint
+    rev: v1.35.1
+    hooks:
+      - id: yamllint
+        files: ^(labs/|infra/|site).*\.ya?ml$
+
+  - repo: https://github.com/ansible/ansible-lint
+    rev: v24.7.0
+    hooks:
+      - id: ansible-lint
+        files: ^(labs/.*|site.*)\.ya?ml$
+        language_version: python3.11
+        additional_dependencies:
+          - ansible-core==2.17.4
+
+  - repo: https://github.com/antonbabenko/pre-commit-terraform
+    rev: v1.88.4
+    hooks:
+      - id: terraform_fmt
+        files: ^infra/.*\.tf$
+      - id: terraform_validate
+        files: ^infra/.*\.tf$
+        args:
+          - --hook-config=--terraform-init-args=-backend=false
+      - id: terraform_tflint
+        files: ^infra/.*\.tf$
+
+  - repo: https://github.com/bridgecrewio/checkov
+    rev: 3.2.279
+    hooks:
+      - id: checkov
+        name: checkov-terraform
+        entry: checkov
+        language_version: python3.11
+        args:
+          - -d
+          - infra
+          - --framework
+          - terraform
+          - --quiet
+        pass_filenames: false
+      - id: checkov
+        name: checkov-ansible
+        entry: checkov
+        language_version: python3.11
+        args:
+          - -d
+          - labs
+          - --framework
+          - ansible
+          - --quiet
+        pass_filenames: false
+
+  - repo: https://github.com/shellcheck-py/shellcheck-py
+    rev: v0.10.0.1
+    hooks:
+      - id: shellcheck
+        files: ^(infra/.*\.sh|labs/.*\.sh|.*pipeline\.sh)$
+
+  - repo: https://github.com/scop/pre-commit-shfmt
+    rev: v3.8.0-1
+    hooks:
+      - id: shfmt
+        files: ^(infra/.*\.sh|labs/.*\.sh|.*pipeline\.sh)$
+
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.18.2
+    hooks:
+      - id: gitleaks
+        args: ["protect", "--verbose", "--redact"]
+        pass_filenames: false
